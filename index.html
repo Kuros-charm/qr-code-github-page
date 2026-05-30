@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code 產生器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft JhengHei', '微軟正黑體', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            font-size: 1.6rem;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            font-size: 0.9rem;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+            transition: border-color 0.3s;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #667eea;
+        }
+
+        textarea::placeholder {
+            color: #bbb;
+        }
+
+        .size-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 28px;
+        }
+
+        .size-option {
+            flex: 1;
+            text-align: center;
+        }
+
+        .size-option input[type="radio"] {
+            display: none;
+        }
+
+        .size-option label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 14px 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .size-option label:hover {
+            border-color: #667eea;
+            background: #f8f7ff;
+        }
+
+        .size-option input[type="radio"]:checked + label {
+            border-color: #667eea;
+            background: #667eea;
+            color: #fff;
+        }
+
+        .size-icon {
+            font-size: 1.5rem;
+            margin-bottom: 4px;
+        }
+
+        .size-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .size-px {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+
+        .btn-generate {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-generate:active {
+            transform: translateY(0);
+        }
+
+        .qr-output {
+            margin-top: 30px;
+            text-align: center;
+            display: none;
+        }
+
+        .qr-output.visible {
+            display: block;
+        }
+
+        .qr-wrapper {
+            background: #fff;
+            display: inline-block;
+            padding: 16px;
+            border-radius: 12px;
+            border: 2px solid #eee;
+            margin-bottom: 16px;
+        }
+
+        .qr-wrapper canvas {
+            display: block;
+        }
+
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+        }
+
+        .btn-download:hover {
+            background: #218838;
+            transform: translateY(-1px);
+        }
+
+        .error-msg {
+            color: #e74c3c;
+            font-size: 0.85rem;
+            margin-top: 8px;
+            display: none;
+            text-align: center;
+        }
+
+        .error-msg.visible {
+            display: block;
+        }
+
+        .divider {
+            height: 1px;
+            background: #eee;
+            margin: 24px 0 0 0;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            h1 {
+                font-size: 1.4rem;
+            }
+
+            .size-option label {
+                padding: 12px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 QR Code 產生器</h1>
+        <p class="subtitle">輸入任何文字或連結，即可建立 QR Code</p>
+
+        <div class="input-group">
+            <label for="qr-text">請輸入內容：</label>
+            <textarea id="qr-text" placeholder="輸入或貼上網址、文字、電話號碼等…"></textarea>
+        </div>
+
+        <label>選擇尺寸：</label>
+        <div class="size-options">
+            <div class="size-option">
+                <input type="radio" id="size-small" name="qr-size" value="150">
+                <label for="size-small">
+                    <span class="size-icon">▫️</span>
+                    <span class="size-label">小</span>
+                    <span class="size-px">150×150</span>
+                </label>
+            </div>
+            <div class="size-option">
+                <input type="radio" id="size-medium" name="qr-size" value="250" checked>
+                <label for="size-medium">
+                    <span class="size-icon">◻️</span>
+                    <span class="size-label">中</span>
+                    <span class="size-px">250×250</span>
+                </label>
+            </div>
+            <div class="size-option">
+                <input type="radio" id="size-large" name="qr-size" value="400">
+                <label for="size-large">
+                    <span class="size-icon">⬜</span>
+                    <span class="size-label">大</span>
+                    <span class="size-px">400×400</span>
+                </label>
+            </div>
+        </div>
+
+        <button class="btn-generate" onclick="generateQR()">產生 QR Code</button>
+        <p class="error-msg" id="error-msg">請先輸入文字或連結。</p>
+
+        <div class="qr-output" id="qr-output">
+            <div class="divider"></div>
+            <h2 style="margin: 20px 0 16px; font-size: 1.1rem; color: #333;">您的 QR Code 已完成！🎉</h2>
+            <div class="qr-wrapper" id="qr-wrapper"></div>
+            <br>
+            <button class="btn-download" onclick="downloadQR()">⬇️ 儲存圖片</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script>
+        let currentCanvas = null;
+
+        function generateQR() {
+            const text = document.getElementById('qr-text').value.trim();
+            const errorMsg = document.getElementById('error-msg');
+            const output = document.getElementById('qr-output');
+            const wrapper = document.getElementById('qr-wrapper');
+
+            if (!text) {
+                errorMsg.classList.add('visible');
+                output.classList.remove('visible');
+                return;
+            }
+
+            errorMsg.classList.remove('visible');
+
+            const sizeRadio = document.querySelector('input[name="qr-size"]:checked');
+            const size = parseInt(sizeRadio.value);
+
+            // 清除先前的 QR Code
+            wrapper.innerHTML = '';
+
+            // 產生 QR Code
+            const typeNumber = 0;
+            const errorCorrectionLevel = 'M';
+            const qr = qrcode(typeNumber, errorCorrectionLevel);
+            qr.addData(text);
+            qr.make();
+
+            // 繪製到 canvas
+            const canvas = document.createElement('canvas');
+            const moduleCount = qr.getModuleCount();
+            const cellSize = Math.floor(size / moduleCount);
+            const actualSize = cellSize * moduleCount;
+            canvas.width = actualSize;
+            canvas.height = actualSize;
+
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, actualSize, actualSize);
+
+            ctx.fillStyle = '#000000';
+            for (let row = 0; row < moduleCount; row++) {
+                for (let col = 0; col < moduleCount; col++) {
+                    if (qr.isDark(row, col)) {
+                        ctx.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+                    }
+                }
+            }
+
+            canvas.style.width = Math.min(size, 280) + 'px';
+            canvas.style.height = Math.min(size, 280) + 'px';
+
+            wrapper.appendChild(canvas);
+            currentCanvas = canvas;
+            output.classList.add('visible');
+
+            // 滾動到結果
+            output.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function downloadQR() {
+            if (!currentCanvas) return;
+            const link = document.createElement('a');
+            link.download = 'qrcode.png';
+            link.href = currentCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // 按 Enter 鍵快速產生
+        document.getElementById('qr-text').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                generateQR();
+            }
+        });
+    </script>
+</body>
+</html>
